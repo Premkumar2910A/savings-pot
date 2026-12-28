@@ -35,6 +35,7 @@ button.wide{width:100%;padding:15px}
 .total{font-family:var(--display);font-size:46px;line-height:1.1;color:var(--gold);font-variant-numeric:tabular-nums;background:linear-gradient(180deg,#ffe7a3,var(--gold) 55%,var(--gold-deep));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
 .sub{color:var(--muted);font-size:14px;margin-top:2px}
 .sub b{color:var(--ink);font-weight:600}
+.note{margin:0;padding:12px 14px;border-radius:14px;border:1px solid var(--gold-deep);color:var(--ink);font-size:14px}
 .how{color:var(--muted);font-size:14px;margin:14px 0 12px}
 .stack{display:flex;flex-direction:column;gap:12px}
 
@@ -111,9 +112,34 @@ const inr = n => '₹' + Math.round(n).toLocaleString('en-IN');
 const short = n => n >= 100000 ? (n / 100000).toFixed(1).replace('.0', '') + 'L' : n >= 10000 ? (n / 1000).toFixed(1).replace('.0', '') + 'k' : String(n);
 
 // One plan: {id, name, start:'YYYY-MM-DD', every:1|7, count, first, step, done:{index: date}}
-let S = {plans: []};
-try{ const v = JSON.parse(localStorage.getItem(KEY)); if (v && Array.isArray(v.plans)) S = {plans: v.plans.map(clean).filter(Boolean)} }catch(e){}
-function store(){ try{ localStorage.setItem(KEY, JSON.stringify(S)) }catch(e){ toast('Could not save on this phone. Storage may be full or blocked.') } }
+function readState(){
+  let raw = null, plans = [];
+  try{
+    raw = localStorage.getItem(KEY);
+    const v = JSON.parse(raw);
+    if (v && Array.isArray(v.plans)){ plans = v.plans.map(clean).filter(Boolean); if (plans.length === v.plans.length) raw = null }
+  }catch(e){}
+  if (raw) try{ localStorage.setItem(KEY + '.unreadable', raw) }catch(e){}   // keep a copy of anything we could not read
+  return {plans};
+}
+let S = readState();
+function store(){
+  try{ localStorage.setItem(KEY, JSON.stringify(S)); localStorage.setItem(KEY + '.dirty', '1') }
+  catch(e){ toast('Could not save on this phone. Storage may be full or blocked.') }
+}
+// The same app open in a second tab: take its changes instead of overwriting them.
+addEventListener('storage', e => { if (e.key === KEY){ S = readState(); viewHome() } });
+// Ask the phone not to clear this app's storage when space runs low.
+try{ navigator.storage && navigator.storage.persist && navigator.storage.persist().catch(() => {}) }catch(e){}
+function backupNote(){
+  try{
+    if (!localStorage.getItem(KEY + '.dirty') || !S.plans.some(p => tally(p).cnt)) return null;
+    const at = Number(localStorage.getItem(KEY + '.backupAt')), days = Math.floor((Date.now() - at) / 864e5);
+    if (!at) return 'You have no backup yet. Tap Backup and copy the text to keep your savings safe.';
+    if (days >= 7) return 'Your last backup is ' + days + ' days old. Tap Backup to copy a new one.';
+  }catch(e){}
+  return null;
+}
 
 function int(v, lo, hi){ const n = Number(v); return Number.isInteger(n) && n >= lo && n <= hi ? n : null }
 function clean(p){
@@ -168,13 +194,15 @@ addEventListener('popstate', viewHome);
 const backBtn = () => el('button', {class: 'ghost', type: 'button', onclick: () => history.back()}, 'Back');
 
 /* ---------- list of plans ---------- */
-function viewHome(){
-  tick = viewHome;
+function viewHome(keep){
+  tick = () => viewHome(true);
+  const note = backupNote();
   const all = S.plans.reduce((a, p) => a + tally(p).sum, 0);
   root.replaceChildren(
     el('div', {class: 'top'}, el('h1', {}, 'Savings Pot'), el('button', {class: 'ghost', type: 'button', onclick: () => go(viewBackup)}, 'Backup')),
     el('div', {class: 'allsum'}, el('div', {class: 'label'}, 'Saved in all plans'), el('div', {class: 'total'}, inr(all))),
     el('div', {class: 'stack'},
+      note && el('p', {class: 'note'}, note),
       S.plans.map(p => { const t = tally(p), g = goal(p);
         return el('button', {class: 'card', type: 'button', onclick: () => go(viewPlan, p)},
           el('div', {class: 'row'}, el('h2', {}, p.name), el('span', {class: 'pct'}, pctText(t.sum, g))),
@@ -184,7 +212,7 @@ function viewHome(){
       !S.plans.length && el('p', {class: 'how'}, 'No plan yet. Make your first savings plan to start.'),
       el('button', {class: 'primary wide', type: 'button', onclick: () => go(viewForm, null)}, 'New savings plan'))
   );
-  scrollTo(0, 0);
+  if (keep !== true) scrollTo(0, 0);
 }
 
 /* ---------- one plan ---------- */
@@ -277,7 +305,8 @@ function viewForm(p){
   let sure = false;
   const del = el('button', {class: 'danger wide', type: 'button', onclick: () => {
     if (!sure){ sure = true; del.textContent = 'Tap again to delete this plan and its savings'; return }
-    S.plans = S.plans.filter(x => x !== p); store(); history.back(); toast('Plan deleted.') }}, 'Delete this plan');
+    const at = S.plans.indexOf(p); S.plans.splice(at, 1); store(); history.back();
+    toast('Plan deleted.', () => { S.plans.splice(Math.min(at, S.plans.length), 0, p); store(); viewHome(); toast('The plan is back.') }) }}, 'Delete this plan');
 
   root.replaceChildren(
     el('div', {class: 'top'}, backBtn(), el('h1', {style: 'font-size:19px;flex:1;text-align:center'}, isNew ? 'New savings plan' : 'Edit plan'), el('span', {style: 'width:64px'})),
@@ -328,7 +357,9 @@ function viewBackup(){
       out,
       el('button', {class: 'primary wide', type: 'button', onclick: () => {
         out.select();
-        navigator.clipboard.writeText(out.value).then(() => toast('Backup copied.'), () => toast('Copy did not work. Hold the text and copy it by hand.')) }}, 'Copy backup'),
+        navigator.clipboard.writeText(out.value).then(() => {
+          try{ localStorage.setItem(KEY + '.backupAt', String(Date.now())); localStorage.removeItem(KEY + '.dirty') }catch(e){}
+          toast('Backup copied. Now paste it somewhere safe.') }, () => toast('Copy did not work. Hold the text and copy it by hand.')) }}, 'Copy backup'),
       el('hr'),
       el('p', {class: 'how', style: 'margin:0'}, 'To bring savings back, or move to a new phone, paste the backup text below.'),
       inn, err, rest));
