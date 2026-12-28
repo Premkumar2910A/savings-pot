@@ -61,8 +61,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          APK=$(find android/app/build/outputs -name "*signed*.apk" | head -1)
+          APK=$(find android/app/build/outputs -name "*-signed.apk" | head -1)
           test -n "$APK"
+          "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs "$APK"
           cp "$APK" savings-pot.apk
           gh release create "v1.${{ github.run_number }}" savings-pot.apk \
             --title "Savings Pot 1.${{ github.run_number }}" \
