@@ -327,8 +327,9 @@ function viewForm(p){
         el('div', {class: 'fit'}, target, el('button', {type: 'button', onclick: () => {
           const n = int(count.value, 1, 1000), x = int(target.value, 1, 1e9);
           if (!n || !x){ err.textContent = 'Type the number of savings and the total you want first.'; return }
-          const s = Math.max(1, Math.ceil(2 * x / (n * (n + 1))));
-          first.value = s; step.value = s; preview();
+          // whole rupee increase that stays under the total, then raise the first amount to close the gap
+          const s = Math.floor(2 * x / (n * (n + 1))), extra = Math.ceil((x - s * n * (n + 1) / 2) / n);
+          first.value = Math.max(1, s + extra); step.value = s; preview();
         }}, 'Fit'))),
       el('div', {class: 'preview'}, el('div', {class: 'label'}, 'You will save in total'), pvTotal, pvText),
       err,
