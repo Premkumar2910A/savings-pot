@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0d2728">
+<title>Savings Pot</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hind:wght@400;500;600&family=Rozha+One&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0d2728; --panel:#143637; --panel-2:#1a4344; --ink:#f7f0e1; --muted:#9bb8b1; --line:#27595a;
+  --gold:#f3b93c; --gold-deep:#c98a12; --on-gold:#2a1a02; --bad:#ff8f7a;
+  --display:"Rozha One","Georgia",serif;
+  --body:"Hind",system-ui,-apple-system,"Segoe UI",sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.4;-webkit-tap-highlight-color:transparent}
+main{max-width:520px;margin:0 auto;padding:0 16px 96px}
+h1{font-family:var(--display);font-weight:400;font-size:24px;margin:0;overflow-wrap:anywhere}
+button{font:600 16px var(--body);border:0;border-radius:14px;padding:12px 16px;cursor:pointer;color:var(--ink);background:var(--panel-2)}
+button:active{transform:scale(.97)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button.primary{background:var(--gold);color:var(--on-gold)}
+button.ghost{background:transparent;border:1px solid var(--line);color:var(--muted);padding:8px 14px;font-size:14px;border-radius:99px}
+button.danger{background:transparent;border:1px solid var(--bad);color:var(--bad)}
+button.wide{width:100%;padding:15px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 0 12px}
+.label{color:var(--muted);font-size:13px}
+.total{font-family:var(--display);font-size:46px;line-height:1.05;color:var(--gold);font-variant-numeric:tabular-nums}
+.sub{color:var(--muted);font-size:14px;margin-top:2px}
+.sub b{color:var(--ink);font-weight:600}
+.how{color:var(--muted);font-size:14px;margin:14px 0 12px}
+.stack{display:flex;flex-direction:column;gap:12px}
+
+/* home */
+.allsum{padding:4px 0 16px}
+.card{display:block;width:100%;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px}
+.card h2{font:600 17px var(--body);margin:0 0 2px;overflow-wrap:anywhere}
+.card .amt{font-family:var(--display);font-weight:400;font-size:26px;color:var(--gold);font-variant-numeric:tabular-nums}
+.card .amt small{font:400 14px var(--body);color:var(--muted)}
+.prog{height:8px;border-radius:99px;background:var(--bg);overflow:hidden;margin:10px 0 8px}
+.prog i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--gold-deep),var(--gold))}
+.card .st{font:400 14px var(--body);color:var(--muted)}
+
+/* plan */
+header{position:sticky;top:0;z-index:2;background:var(--bg);padding:0 0 12px;border-bottom:1px solid var(--line)}
+.hero{display:flex;align-items:center;gap:14px}
+.potwrap{position:relative;flex:none}
+.pot{width:92px;height:92px;display:block}
+.pot .liquid{transition:transform .9s cubic-bezier(.2,.8,.2,1)}
+.pot.bump{animation:bump .4s .5s ease-out}
+@keyframes bump{40%{transform:translateY(3px) scale(1.04,.96)}100%{transform:none}}
+.coin{position:absolute;top:-6px;left:50%;width:22px;height:22px;margin-left:-11px;border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#ffe08a,var(--gold) 55%,var(--gold-deep));opacity:0;pointer-events:none}
+.coin.drop{animation:drop .6s cubic-bezier(.5,0,.9,.6) forwards}
+@keyframes drop{0%{opacity:0;transform:translateY(-18px)}15%{opacity:1}85%{opacity:1}100%{opacity:0;transform:translateY(26px) scale(.7)}}
+.bar{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:14px;color:var(--muted)}
+.bar button{margin-left:auto;flex:none}
+.bar button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:8px;justify-items:center}
+.grid button{width:52px;height:52px;padding:0;border-radius:50%;background:var(--panel);border:1px solid var(--line);
+  color:var(--ink);font:600 15px var(--body);font-variant-numeric:tabular-nums}
+.grid button.s{font-size:12px}
+.grid button.done{background:radial-gradient(circle at 35% 30%,#ffe08a,var(--gold) 55%,var(--gold-deep));border-color:var(--gold-deep);color:var(--on-gold);text-decoration:line-through;text-decoration-thickness:2px}
+.grid button.pop{animation:pop .4s ease-out}
+@keyframes pop{0%{transform:scale(.6)}70%{transform:scale(1.15)}100%{transform:none}}
+.grid.hide .done{display:none}
+.empty{color:var(--muted);text-align:center;padding:28px 0}
+
+/* form */
+.field{display:flex;flex-direction:column;gap:6px}
+.field span{font-size:14px;color:var(--muted)}
+input,select,textarea{width:100%;border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);font:500 17px var(--body);padding:12px 14px}
+textarea{font:400 13px ui-monospace,Consolas,monospace;min-height:150px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.preview{background:var(--panel);border:1px solid var(--gold-deep);border-radius:16px;padding:14px 16px}
+.preview .total{font-size:36px}
+.err{color:var(--bad);font-size:14px;min-height:20px}
+.fit{display:flex;gap:8px}
+.fit button{flex:none}
+hr{border:0;border-top:1px solid var(--line);margin:8px 0;width:100%}
+
+.toast{position:fixed;left:16px;right:16px;bottom:20px;max-width:488px;margin:0 auto;background:var(--ink);color:var(--bg);
+  padding:10px 10px 10px 16px;border-radius:14px;font-size:15px;font-weight:500;display:none;align-items:center;gap:12px;z-index:6;min-height:54px}
+.toast.open{display:flex}
+.toast span{flex:1}
+.toast button{font-size:15px;border-radius:10px;padding:9px 16px;background:var(--bg);color:var(--gold)}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main id="root"></main>
+<div class="toast" id="toast" role="status"><span id="toastText"></span><button type="button" id="toastBtn">Undo</button></div>
+
+<script>
+const KEY = 'savingspot.v1';
+const root = document.getElementById('root');
+const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const inr = n => '₹' + Math.round(n).toLocaleString('en-IN');
+const short = n => n >= 100000 ? (n / 100000).toFixed(1).replace('.0', '') + 'L' : n >= 10000 ? (n / 1000).toFixed(1).replace('.0', '') + 'k' : String(n);
+
+// One plan: {id, name, start:'YYYY-MM-DD', every:1|7, count, first, step, done:{index: date}}
+let S = {plans: []};
+try{ const v = JSON.parse(localStorage.getItem(KEY)); if (v && Array.isArray(v.plans)) S = {plans: v.plans.map(clean).filter(Boolean)} }catch(e){}
+function store(){ try{ localStorage.setItem(KEY, JSON.stringify(S)) }catch(e){ toast('Could not save on this phone. Storage may be full or blocked.') } }
+
+function int(v, lo, hi){ const n = Number(v); return Number.isInteger(n) && n >= lo && n <= hi ? n : null }
+function clean(p){
+  if (!p || typeof p !== 'object') return null;
+  const count = int(p.count, 1, 1000), first = int(p.first, 1, 100000), step = int(p.step, 0, 10000);
+  if (count === null || first === null || step === null || !/^\d{4}-\d{2}-\d{2}$/.test(p.start || '')) return null;
+  const done = {};
+  for (const k in (p.done || {})) if (int(k, 0, 999) !== null) done[k] = String(p.done[k]).slice(0, 10);
+  return {id: String(p.id || Date.now()), name: String(p.name || 'My savings').slice(0, 40), start: p.start, every: p.every === 7 ? 7 : 1, count, first, step, done};
+}
+const amount = (p, i) => p.first + p.step * i;
+const goal = p => p.count * p.first + p.step * p.count * (p.count - 1) / 2;
+function tally(p){ let sum = 0, cnt = 0; for (const k in p.done){ const i = Number(k); if (i < p.count){ sum += amount(p, i); cnt++ } } return {sum, cnt} }
+function ymd(t){ return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0') }
+function nice(d){ const p = String(d || '').split('-'); return p.length === 3 ? Number(p[2]) + ' ' + (months[Number(p[1]) - 1] || '') + ' ' + p[0] : 'an earlier day' }
+function status(p){
+  const cnt = tally(p).cnt, t = new Date(), a = new Date(t.getFullYear(), t.getMonth(), t.getDate());
+  const q = p.start.split('-').map(Number), days = Math.round((a - new Date(q[0], q[1] - 1, q[2])) / 864e5);
+  if (cnt >= p.count) return 'All done';
+  if (days < 0) return 'Starts ' + nice(p.start);
+  const due = Math.min(p.count, Math.floor(days / p.every) + 1), gap = due - cnt;
+  return (p.every === 7 ? 'Week ' : 'Day ') + due + ' of ' + p.count + '. ' + (gap > 0 ? gap + ' behind' : gap === 0 ? 'On track' : (-gap) + ' ahead');
+}
+
+function el(tag, props, ...kids){
+  const e = document.createElement(tag);
+  for (const k in (props || {})){
+    if (k.startsWith('on')) e.addEventListener(k.slice(2), props[k]);
+    else if (k === 'class') e.className = props[k];
+    else if (props[k] !== null && props[k] !== false) e.setAttribute(k, props[k]);
+  }
+  for (const c of kids.flat()) if (c !== null && c !== undefined && c !== false) e.append(c);
+  return e;
+}
+
+let toastUndo = null;
+function toast(msg, undo){
+  toastUndo = undo || null;
+  document.getElementById('toastText').textContent = msg;
+  document.getElementById('toastBtn').hidden = !undo;
+  const t = document.getElementById('toast'); t.classList.add('open');
+  clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('open'), 5000);
+}
+document.getElementById('toastBtn').addEventListener('click', () => { const u = toastUndo; toastUndo = null; if (u) u() });
+function replay(e, cls){ e.classList.remove(cls); void e.getBoundingClientRect(); e.classList.add(cls) }
+
+// The phone's Back button returns to the list of plans.
+let tick = null;
+function go(fn, ...args){ history.pushState({}, ''); fn(...args) }
+addEventListener('popstate', viewHome);
+const backBtn = () => el('button', {class: 'ghost', type: 'button', onclick: () => history.back()}, 'Back');
+
+/* ---------- list of plans ---------- */
+function viewHome(){
+  tick = viewHome;
+  const all = S.plans.reduce((a, p) => a + tally(p).sum, 0);
+  root.replaceChildren(
+    el('div', {class: 'top'}, el('h1', {}, 'Savings Pot'), el('button', {class: 'ghost', type: 'button', onclick: () => go(viewBackup)}, 'Backup')),
+    el('div', {class: 'allsum'}, el('div', {class: 'label'}, 'Saved in all plans'), el('div', {class: 'total'}, inr(all))),
+    el('div', {class: 'stack'},
+      S.plans.map(p => { const t = tally(p), g = goal(p);
+        return el('button', {class: 'card', type: 'button', onclick: () => go(viewPlan, p)},
+          el('h2', {}, p.name),
+          el('div', {class: 'amt'}, inr(t.sum), el('small', {}, ' of ' + inr(g))),
+          el('div', {class: 'prog'}, el('i', {style: 'width:' + (t.sum / g * 100) + '%'})),
+          el('div', {class: 'st'}, status(p))) }),
+      !S.plans.length && el('p', {class: 'how'}, 'No plan yet. Make your first savings plan to start.'),
+      el('button', {class: 'primary wide', type: 'button', onclick: () => go(viewForm, null)}, 'New savings plan'))
+  );
+  scrollTo(0, 0);
+}
+
+/* ---------- one plan ---------- */
+const POT = '<div class="coin" aria-hidden="true"></div><svg class="pot" viewBox="0 0 200 200" aria-hidden="true"><defs><clipPath id="body"><path d="M74 36C74 52 30 62 30 112C30 160 62 186 100 186C138 186 170 160 170 112C170 62 126 52 126 36Z"/></clipPath><linearGradient id="clay" x1="0" x2="1"><stop offset="0" stop-color="#8d3516"/><stop offset=".45" stop-color="#c2552d"/><stop offset="1" stop-color="#7a2c11"/></linearGradient><linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe08a"/><stop offset="1" stop-color="#c98a12"/></linearGradient></defs><g clip-path="url(#body)"><rect x="30" y="36" width="140" height="150" fill="url(#clay)"/><rect class="liquid" x="30" y="36" width="140" height="150" fill="url(#gold)" style="transform:translateY(150px)"/></g><rect x="62" y="22" width="76" height="16" rx="8" fill="url(#clay)"/><rect x="84" y="28" width="32" height="4" rx="2" fill="#2a0f05"/></svg>';
+
+function viewPlan(p){
+  let hide = false, shown = 0;
+  const g = goal(p);
+  const potwrap = el('div', {class: 'potwrap'}); potwrap.innerHTML = POT;
+  const totalEl = el('div', {class: 'total'}, '₹0'), leftEl = el('b', {}), stEl = el('span', {}), emptyEl = el('div', {class: 'empty', hidden: ''}, 'Every amount is saved. You have the full ' + inr(g) + '.');
+  const grid = el('div', {class: 'grid'}), cells = [];
+  for (let i = 0; i < p.count; i++){
+    const a = amount(p, i), b = el('button', {type: 'button', 'data-i': i, class: a >= 1000 ? 's' : null}, short(a));
+    cells.push(b); grid.append(b);
+  }
+  const hideBtn = el('button', {class: 'ghost', type: 'button', 'aria-pressed': 'false', onclick: () => {
+    hide = !hide; hideBtn.setAttribute('aria-pressed', String(hide)); grid.classList.toggle('hide', hide); update() }}, 'Hide saved');
+
+  function update(){
+    const t = tally(p);
+    cells.forEach((b, i) => { const on = i in p.done; b.classList.toggle('done', on); b.setAttribute('aria-label', amount(p, i) + ' rupees' + (on ? ', saved' : '')) });
+    const from = shown, t0 = performance.now();
+    if (from === t.sum || matchMedia('(prefers-reduced-motion: reduce)').matches){ shown = t.sum; totalEl.textContent = inr(shown) }
+    else (function stepUp(now){ const k = Math.min((now - t0) / 600, 1); shown = Math.round(from + (t.sum - from) * (1 - Math.pow(1 - k, 3))); totalEl.textContent = inr(shown); if (k < 1) requestAnimationFrame(stepUp) })(t0);
+    leftEl.textContent = inr(g - t.sum);
+    const pct = t.sum / g * 100, fill = t.sum ? Math.max(pct, 6) : 0;
+    potwrap.querySelector('.liquid').style.transform = 'translateY(' + (150 - 1.5 * fill) + 'px)';
+    stEl.textContent = status(p);
+    emptyEl.hidden = !(hide && t.cnt >= p.count);
+  }
+  grid.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    const i = Number(b.dataset.i), a = amount(p, i);
+    const undo = () => { delete p.done[i]; store(); update(); toast(inr(a) + ' is open again.') };
+    if (i in p.done){ toast(inr(a) + ' was saved on ' + nice(p.done[i]) + '.', undo); return }
+    p.done[i] = ymd(new Date()); store(); update();
+    replay(b, 'pop'); replay(potwrap.querySelector('.coin'), 'drop'); replay(potwrap.querySelector('.pot'), 'bump');
+    try{ navigator.vibrate && navigator.vibrate(30) }catch(err){}
+    toast(inr(a) + ' saved. Well done.', undo);
+  });
+
+  tick = update;
+  root.replaceChildren(
+    el('header', {},
+      el('div', {class: 'top'}, backBtn(), el('h1', {style: 'font-size:19px;flex:1;text-align:center'}, p.name),
+        el('button', {class: 'ghost', type: 'button', onclick: () => { history.replaceState({}, ''); viewForm(p) }}, 'Edit')),
+      el('div', {class: 'hero'}, potwrap,
+        el('div', {}, el('div', {class: 'label'}, 'Saved so far'), totalEl, el('div', {class: 'sub'}, leftEl, ' left of ' + inr(g)))),
+      el('div', {class: 'bar'}, stEl, hideBtn)),
+    el('p', {class: 'how'}, 'Tap the amount you saved. Tap it again to undo.'),
+    grid, emptyEl);
+  update(); scrollTo(0, 0);
+}
+
+/* ---------- new plan or edit plan ---------- */
+const PRESETS = [
+  ['₹1 more each day', {every: 1, count: 365, first: 1, step: 1}],
+  ['₹2 more each day', {every: 1, count: 365, first: 2, step: 2}],
+  ['₹5 more each day', {every: 1, count: 365, first: 5, step: 5}],
+  ['₹10 more each day', {every: 1, count: 365, first: 10, step: 10}],
+  ['Same ₹100 daily', {every: 1, count: 365, first: 100, step: 0}],
+  ['52 weeks, ₹50 more each week', {every: 7, count: 52, first: 50, step: 50}],
+];
+function viewForm(p){
+  tick = null;
+  const isNew = !p, d = p || {name: '', start: ymd(new Date()), ...PRESETS[0][1]};
+  const inp = (id, type, val, extra) => el('input', {id, type, value: val, ...(extra || {})});
+  const name = inp('f-name', 'text', d.name, {maxlength: 40, placeholder: 'For example, 2027 savings'});
+  const start = inp('f-start', 'date', d.start);
+  const every = el('select', {id: 'f-every'}, el('option', {value: 1}, 'Every day'), el('option', {value: 7}, 'Every week'));
+  every.value = String(d.every || 1);
+  const num = {inputmode: 'numeric', min: 0};
+  const count = inp('f-count', 'number', d.count, num), first = inp('f-first', 'number', d.first, num), step = inp('f-step', 'number', d.step, num);
+  const target = inp('f-goal', 'number', '', {...num, placeholder: 'For example, 100000'});
+  const pvTotal = el('div', {class: 'total'}), pvText = el('div', {class: 'sub'}), err = el('div', {class: 'err'});
+  const read = () => clean({id: d.id, name: name.value.trim() || 'My savings', start: start.value, every: Number(every.value), count: count.value, first: first.value, step: step.value, done: d.done});
+  function preview(){
+    const v = read(); err.textContent = '';
+    if (!v){ pvTotal.textContent = '₹?'; pvText.textContent = 'Fill the boxes to see the total.'; return }
+    pvTotal.textContent = inr(goal(v));
+    const unit = v.every === 7 ? 'week' : 'day';
+    pvText.textContent = v.step ? 'Starts at ' + inr(v.first) + ', grows by ' + inr(v.step) + ' each ' + unit + ', ends at ' + inr(amount(v, v.count - 1)) + '.' : inr(v.first) + ' each ' + unit + ' for ' + v.count + ' ' + unit + 's.';
+  }
+  [start, every, count, first, step].forEach(x => x.addEventListener('input', preview));
+  const setP = v => { every.value = String(v.every); count.value = v.count; first.value = v.first; step.value = v.step; preview() };
+  const field = (label, control) => el('label', {class: 'field'}, el('span', {}, label), control);
+  let sure = false;
+  const del = el('button', {class: 'danger wide', type: 'button', onclick: () => {
+    if (!sure){ sure = true; del.textContent = 'Tap again to delete this plan and its savings'; return }
+    S.plans = S.plans.filter(x => x !== p); store(); history.back(); toast('Plan deleted.') }}, 'Delete this plan');
+
+  root.replaceChildren(
+    el('div', {class: 'top'}, backBtn(), el('h1', {style: 'font-size:19px;flex:1;text-align:center'}, isNew ? 'New savings plan' : 'Edit plan'), el('span', {style: 'width:64px'})),
+    el('form', {class: 'stack', onsubmit: e => {
+        e.preventDefault();
+        const v = read();
+        if (!v){ err.textContent = 'Check the boxes. Number of savings is 1 to 1000, first amount is 1 or more, increase is 0 or more, and a start date is needed.'; return }
+        if (isNew){ v.id = String(Date.now()); S.plans.push(v); p = v } else Object.assign(p, v);
+        store(); history.replaceState({}, ''); viewPlan(p);
+      }},
+      field('Plan name', name),
+      el('div', {class: 'field'}, el('span', {}, 'Quick choices'), el('div', {class: 'chips'},
+        PRESETS.map(([label, v]) => el('button', {class: 'ghost', type: 'button', onclick: () => setP(v)}, label)))),
+      el('div', {class: 'two'}, field('Start date', start), field('How often', every)),
+      el('div', {class: 'two'}, field('Number of savings', count), field('First amount (₹)', first)),
+      field('Increase each time (₹). Use 0 for the same amount every time.', step),
+      el('div', {class: 'field'}, el('span', {}, 'Or type the total you want and let the app set the amounts'),
+        el('div', {class: 'fit'}, target, el('button', {type: 'button', onclick: () => {
+          const n = int(count.value, 1, 1000), x = int(target.value, 1, 1e9);
+          if (!n || !x){ err.textContent = 'Type the number of savings and the total you want first.'; return }
+          const s = Math.max(1, Math.ceil(2 * x / (n * (n + 1))));
+          first.value = s; step.value = s; preview();
+        }}, 'Fit'))),
+      el('div', {class: 'preview'}, el('div', {class: 'label'}, 'You will save in total'), pvTotal, pvText),
+      err,
+      el('button', {class: 'primary wide', type: 'submit'}, isNew ? 'Create plan' : 'Save changes'),
+      !isNew && el('p', {class: 'how', style: 'margin:0'}, 'Your struck savings stay. Each one takes the new amount for its place in the plan.'),
+      !isNew && del));
+  preview(); scrollTo(0, 0);
+}
+
+/* ---------- backup and restore ---------- */
+function viewBackup(){
+  tick = null;
+  const out = el('textarea', {id: 'b-out', readonly: ''}); out.value = JSON.stringify(S);
+  const inn = el('textarea', {id: 'b-in', placeholder: 'Paste a backup text here'}), err = el('div', {class: 'err'});
+  let sure = false;
+  const rest = el('button', {class: 'danger wide', type: 'button', onclick: () => {
+    let v = null; try{ v = JSON.parse(inn.value) }catch(e){}
+    const plans = v && Array.isArray(v.plans) ? v.plans.map(clean).filter(Boolean) : null;
+    if (!plans || !plans.length){ err.textContent = 'This is not a backup text from this app.'; sure = false; rest.textContent = 'Restore from this text'; return }
+    if (!sure){ sure = true; rest.textContent = 'Tap again. This replaces everything on this phone with ' + plans.length + (plans.length === 1 ? ' plan' : ' plans'); return }
+    S = {plans}; store(); history.back(); toast('Backup restored.') }}, 'Restore from this text');
+  root.replaceChildren(
+    el('div', {class: 'top'}, backBtn(), el('h1', {style: 'font-size:19px;flex:1;text-align:center'}, 'Backup'), el('span', {style: 'width:64px'})),
+    el('div', {class: 'stack'},
+      el('p', {class: 'how', style: 'margin:0'}, 'Your savings are stored only on this phone. Copy this text and keep it somewhere safe, like a message to yourself. Do it again from time to time.'),
+      out,
+      el('button', {class: 'primary wide', type: 'button', onclick: () => {
+        out.select();
+        navigator.clipboard.writeText(out.value).then(() => toast('Backup copied.'), () => toast('Copy did not work. Hold the text and copy it by hand.')) }}, 'Copy backup'),
+      el('hr'),
+      el('p', {class: 'how', style: 'margin:0'}, 'To bring savings back, or move to a new phone, paste the backup text below.'),
+      inn, err, rest));
+  scrollTo(0, 0);
+}
+
+viewHome();
+setInterval(() => { if (tick) tick() }, 60000);
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
