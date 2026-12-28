@@ -45,6 +45,8 @@ jobs:
           KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
           KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
         run: |
+          export PATH="$PATH:$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          which apksigner
           echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/savingspot.p12"
           npx cap build android \
             --keystorepath "$RUNNER_TEMP/savingspot.p12" \
